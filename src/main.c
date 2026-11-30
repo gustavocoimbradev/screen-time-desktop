@@ -10,11 +10,19 @@ HWND      g_host;
 #define TICK_TIMER  1
 #define SAVE_TIMER  2
 #define PROMO_TIMER 3
+#define UPDATE_TIMER 4
+#ifdef STD_DEV
+#define UPDATE_FIRST_MS 5000
+#else
+#define UPDATE_FIRST_MS 90000            /* first check shortly after logon */
+#endif
+#define UPDATE_EVERY_MS (6 * 3600 * 1000) /* then every 6 hours */
 #define TICK_MS     2000
 #define SAVE_MS     60000
 #define TRAY_UID    1
 
-enum { CMD_OPEN = 100, CMD_MAIN, CMD_AUTOSTART, CMD_TRAYTEXT, CMD_EXIT };
+enum { CMD_OPEN = 100, CMD_MAIN, CMD_AUTOSTART, CMD_TRAYTEXT, CMD_UPDATE, CMD_EXIT };
+static int s_updatePending;
 
 static UINT s_taskbarCreated;
 static int  s_trayAdded;
@@ -221,6 +229,7 @@ static void tray_menu(int x, int y) {
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (tray_text_enabled() ? MF_CHECKED : 0), CMD_TRAYTEXT, L"Mostrar o tempo de hoje no ícone");
     AppendMenuW(m, MF_STRING | (autostart_enabled() ? MF_CHECKED : 0), CMD_AUTOSTART, L"Iniciar com o Windows");
+    AppendMenuW(m, MF_STRING | (update_enabled() ? MF_CHECKED : 0), CMD_UPDATE, L"Atualizar automaticamente");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, CMD_EXIT, L"Sair");
     SetMenuDefaultItem(m, CMD_OPEN, FALSE);
@@ -235,6 +244,7 @@ static void tray_menu(int x, int y) {
     case CMD_MAIN: mainwin_show(); break;
     case CMD_AUTOSTART: autostart_set(!autostart_enabled()); break;
     case CMD_TRAYTEXT: tray_text_set(!tray_text_enabled()); tray_update(1); break;
+    case CMD_UPDATE: update_set_enabled(!update_enabled()); if (update_enabled()) update_check_async(); break;
     case CMD_EXIT: PostMessageW(g_host, WM_APP_QUIT, 0, 0); break;
     }
 }
@@ -254,6 +264,8 @@ static void allow_dark_menus(void) {
 /* Release graphics memory as soon as nothing is on screen */
 void ui_maybe_trim(void) {
     if (popup_visible() || mainwin_visible()) return;
+    /* an update waits until nothing of ours is on screen */
+    if (s_updatePending && update_try_install()) { s_updatePending = 0; return; }
     SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
 }
 
@@ -287,6 +299,10 @@ static LRESULT CALLBACK host_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_ACTIVATE:
         if (wp == 1) mainwin_show(); else popup_show();
         return 0;
+    case WM_APP_UPDATE:
+        s_updatePending = 1;
+        if (!popup_visible() && !mainwin_visible() && update_try_install()) s_updatePending = 0;
+        return 0;
     case WM_APP_QUIT:
         shutdown_app();
         return 0;
@@ -296,6 +312,7 @@ static LRESULT CALLBACK host_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             tray_update(0);
             ui_data_changed();
         } else if (wp == SAVE_TIMER) store_save();
+        else if (wp == UPDATE_TIMER) { SetTimer(hwnd, UPDATE_TIMER, UPDATE_EVERY_MS, NULL); update_check_async(); }
         else if (wp == PROMO_TIMER) { if (tray_promote_once() || ++s_promoTries > 20) KillTimer(hwnd, PROMO_TIMER); }
         return 0;
     case WM_WTSSESSION_CHANGE:
@@ -386,6 +403,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE prev, PWSTR cmd, int show) {
     tray_add();
     SetTimer(g_host, TICK_TIMER, TICK_MS, NULL);
     SetTimer(g_host, SAVE_TIMER, SAVE_MS, NULL);
+    SetTimer(g_host, UPDATE_TIMER, UPDATE_FIRST_MS, NULL);
 #ifndef STD_DEV
     SetTimer(g_host, PROMO_TIMER, 3000, NULL);
 #endif

@@ -14,7 +14,13 @@
 #include <stdint.h>
 
 #define APP_NAME      L"Screen Time Desktop"
-#define APP_VERSION   L"1.0.0"
+#ifndef STD_VERSION
+#define STD_VERSION   "1.1.0"
+#endif
+#define WIDEN_(x)     L##x
+#define WIDEN(x)      WIDEN_(x)
+#define APP_VERSION   WIDEN(STD_VERSION)
+#define APP_REPO      L"gustavocoimbradev/screen-time-desktop"
 #define APP_EXE       L"ScreenTimeDesktop.exe"
 #define APP_MUTEX     L"Local\\ScreenTimeDesktop.Instance"
 #define APP_MSGCLASS  L"ScreenTimeDesktop.Host"
@@ -25,6 +31,7 @@
 #define WM_APP_ACTIVATE  (WM_APP + 2)   /* wParam: 0 = popup, 1 = main window */
 #define WM_APP_OPENMAIN  (WM_APP + 3)
 #define WM_APP_QUIT      (WM_APP + 4)
+#define WM_APP_UPDATE    (WM_APP + 5)   /* a verified update installer is ready */
 
 /* Activity tracking parameters (seconds) */
 #define IDLE_THRESHOLD        300   /* gaps up to 5 min between inputs count as use */
@@ -85,6 +92,12 @@ void tracker_resume(void);
 int  tracker_today_seconds(void);              /* committed + live pending */
 int  tracker_pending_for(int ymd);
 int  tracker_current_cat(void);
+
+/* ---------------- update.c ---------------- */
+void update_check_async(void);
+int  update_try_install(void);
+int  update_enabled(void);
+void update_set_enabled(int on);
 
 /* ---------------- history.c ---------------- */
 int  history_import(const wchar_t *srumCopyOrNull);

@@ -11,7 +11,7 @@ $CC -std=c11 -Os -s -municode -mwindows -DNDEBUG \
     -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wno-cast-function-type \
     -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-ident \
     -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00 \
-    src/main.c src/category.c src/store.c src/tracker.c src/fmt.c src/history.c src/gfx.c src/ui.c src/mainwin.c build/res.o \
+    src/main.c src/update.c src/category.c src/store.c src/tracker.c src/fmt.c src/history.c src/gfx.c src/ui.c src/mainwin.c build/res.o \
     -o build/ScreenTimeDesktop.exe \
     -Wl,--gc-sections -Wl,--nxcompat -Wl,--dynamicbase -Wl,--high-entropy-va -static-libgcc \
     -luser32 -lgdi32 -lshell32 -ladvapi32 -ldwmapi -lwtsapi32 -lpowrprof
@@ -24,6 +24,7 @@ if [[ "${1:-}" == "--installer" ]]; then
         tmp=$(mktemp -d); (cd "$tmp" && apt-get download nsis nsis-common >/dev/null)
         mkdir -p "$NSIS_ROOT"; for f in "$tmp"/*.deb; do dpkg -x "$f" "$NSIS_ROOT"; done; rm -rf "$tmp"
     fi
-    NSISDIR="$NSIS_ROOT/usr/share/nsis" "$NSIS_ROOT/usr/bin/makensis" -V2 installer/setup.nsi
+    VERSION=$(sed -n 's/^#define STD_VERSION *"\(.*\)"/\1/p' src/common.h)
+    NSISDIR="$NSIS_ROOT/usr/share/nsis" "$NSIS_ROOT/usr/bin/makensis" -V2 -DVERSION="$VERSION" installer/setup.nsi
     ls -la dist/
 fi

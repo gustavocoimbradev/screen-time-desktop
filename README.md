@@ -7,10 +7,12 @@
 **O "Tempo de Uso" do celular, agora no seu PC.**
 Saiba quanto tempo você *realmente* passa no computador, quanto disso é trabalho e quanto é lazer.
 
-[![Download](https://img.shields.io/badge/Baixar%20para%20Windows-v1.0.0-1b1e26?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/gustavocoimbradev/screen-time-desktop/releases/latest)
+[![Download](https://img.shields.io/github/v/release/gustavocoimbradev/screen-time-desktop?style=for-the-badge&logo=windows&logoColor=white&label=Baixar%20para%20Windows&color=1b1e26)](https://github.com/gustavocoimbradev/screen-time-desktop/releases/latest)
 
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-2b2f3a?style=flat-square)
-![Tamanho](https://img.shields.io/badge/instalador-~280%20KB-2b2f3a?style=flat-square)
+![Tamanho](https://img.shields.io/badge/instalador-~300%20KB-2b2f3a?style=flat-square)
+![Sem admin](https://img.shields.io/badge/sem%20admin-instala%20por%20usu%C3%A1rio-2b2f3a?style=flat-square)
+![Auto-update](https://img.shields.io/badge/atualiza-sozinho-2b2f3a?style=flat-square)
 ![RAM](https://img.shields.io/badge/RAM%20na%20bandeja-~1%20MB-34d399?style=flat-square)
 ![Feito em C](https://img.shields.io/badge/feito%20em-C%20puro-2b2f3a?style=flat-square)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-2b2f3a?style=flat-square)
@@ -67,11 +69,11 @@ flowchart LR
 - **Filme em tela cheia conta**, mesmo sem mexer o mouse.
 - **Bloqueio, suspensão e desligamento** nunca contam.
 
-## Seu histórico desde o primeiro minuto
+## Sempre atualizado, sem você perceber
 
-Instalou hoje? Os **últimos dias já aparecem**. Durante a instalação o app lê o registro de atividade que o próprio Windows mantém (SRUM) e reconstrói o uso dos dias anteriores **a partir de input real**, aplicando a mesma regra de pausas.
+Em segundo plano, o app consulta as releases deste repositório. Quando sai versão nova, ele baixa o instalador, **confere o SHA-256** publicado pelo GitHub e se atualiza em silêncio, só quando nenhuma janela dele está aberta. Sem pop-up, sem pedido de administrador, sem reiniciar nada.
 
-> Sem estimativas: se não há registro real de um dia, ele simplesmente não aparece. Dias importados mostram o selo *Histórico do Windows*.
+> Dá para desligar em *clique direito no ícone › Atualizar automaticamente*.
 
 ## Trabalho é trabalho, lazer é lazer
 
@@ -111,7 +113,7 @@ Escrito em **C puro** sobre a API do Windows, sem Electron, sem .NET, sem runtim
 | | |
 |---|---|
 | Executável | **~200 KB** |
-| Instalador | **~280 KB** |
+| Instalador | **~300 KB** |
 | RAM parado na bandeja | **~0,5 a 1,5 MB** |
 | RAM com a janela aberta | ~25 MB, liberados ao fechar |
 | CPU | uma consulta a cada 2 s, praticamente zero |
@@ -119,15 +121,17 @@ Escrito em **C puro** sobre a API do Windows, sem Electron, sem .NET, sem runtim
 
 ## Privacidade
 
-- **100% local.** O app não tem nenhum código de rede.
+- **Seus dados nunca saem do PC.** A única conexão é a consulta pública às releases do GitHub para se atualizar, e nada é enviado nela.
 - Não registra teclas, telas nem conteúdo, só **quando** houve input e qual app estava em primeiro plano.
 - Os dados ficam em `%LOCALAPPDATA%\Screen Time Desktop`, em arquivos de texto simples.
 
 ## Instalação
 
 1. Baixe o **[instalador mais recente](https://github.com/gustavocoimbradev/screen-time-desktop/releases/latest)**.
-2. Execute e aceite o pedido de administrador. Ele é necessário para instalar em *Arquivos de Programas* e para ler o histórico de atividade do Windows.
-3. Pronto: o app inicia com o Windows e fica na bandeja, ao lado do relógio.
+2. Execute. **Não pede administrador**: instala só para o seu usuário, em `%LOCALAPPDATA%\Programs`.
+3. Pronto: o app inicia com o Windows, fica na bandeja ao lado do relógio e se atualiza sozinho.
+
+> Como o instalador não tem assinatura digital paga, o Windows SmartScreen pode avisar na primeira vez: clique em *Mais informações › Executar assim mesmo*.
 
 Para desinstalar, use *Configurações › Apps*. O desinstalador pergunta se você quer manter o seu histórico.
 
@@ -137,7 +141,7 @@ Requer `mingw-w64` (testado no Ubuntu/WSL). O NSIS é baixado localmente, sem ro
 
 ```bash
 ./build.sh              # build/ScreenTimeDesktop.exe
-./build.sh --installer  # + dist/ScreenTimeDesktop-Setup-1.0.0.exe
+./build.sh --installer  # + dist/ScreenTimeDesktop-Setup-<versão>.exe
 ```
 
 <details>
@@ -147,7 +151,8 @@ Requer `mingw-w64` (testado no Ubuntu/WSL). O NSIS é baixado localmente, sem ro
 |---|---|
 | `src/tracker.c` | detecção de uso real (último input, pausas, mídia, bloqueio) |
 | `src/category.c` | classificação de apps/abas e perfil de uso |
-| `src/history.c` | importação do histórico do Windows (SRUM, via `esent.dll`) |
+| `src/update.c` | atualização automática e silenciosa via GitHub Releases (WinHTTP + SHA-256) |
+| `src/history.c` | leitura do histórico de atividade do Windows (SRUM), quando executado como administrador |
 | `src/store.c` | armazenamento por dia, hora e categoria |
 | `src/gfx.c` | camada Direct2D/DirectWrite carregada sob demanda e ícones SVG |
 | `src/ui.c` | flyout da bandeja |
