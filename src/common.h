@@ -15,7 +15,7 @@
 
 #define APP_NAME      L"Screen Time Desktop"
 #ifndef STD_VERSION
-#define STD_VERSION   "1.1.0"
+#define STD_VERSION   "1.1.1"
 #endif
 #define WIDEN_(x)     L##x
 #define WIDEN(x)      WIDEN_(x)

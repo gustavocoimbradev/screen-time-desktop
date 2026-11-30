@@ -26,6 +26,16 @@ J(BCryptOpenAlgorithmProvider); J(BCryptHash); J(BCryptCloseAlgorithmProvider);
 #undef J
 
 static HMODULE s_http, s_bcrypt;
+
+static void ulog(const char *fmt, ...) {
+    wchar_t p[MAX_PATH]; wcscpy(p, store_dir()); wcscat(p, L"\\update.log");
+    FILE *f = _wfopen(p, L"a");
+    if (!f) return;
+    SYSTEMTIME st; GetLocalTime(&st);
+    fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d ", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+    va_list ap; va_start(ap, fmt); vfprintf(f, fmt, ap); va_end(ap);
+    fputc('\n', f); fclose(f);
+}
 static volatile LONG s_busy;
 static wchar_t s_ready[MAX_PATH];           /* downloaded + verified installer */
 
@@ -143,14 +153,19 @@ static DWORD WINAPI worker(LPVOID arg) {
             const char *after = json_str(p, NULL, "name", name, sizeof(name));
             if (!after) break;
             if (!strncmp(name, ASSET_PREF, strlen(ASSET_PREF)) && strstr(name, ".exe")) {
-                const char *objEnd = strchr(after, '}');
-                json_str(after, objEnd, "digest", digest, sizeof(digest));
-                json_str(after, objEnd, "browser_download_url", url, sizeof(url));
+                /* the asset object has a nested "uploader" object, so bound the search
+                 * by its download URL (the last field we need) instead of the first '}' */
+                const char *u = strstr(after, "\"browser_download_url\"");
+                if (u) {
+                    json_str(u, NULL, "browser_download_url", url, sizeof(url));
+                    json_str(after, u, "digest", digest, sizeof(digest));
+                }
                 break;
             }
             p = after;
         }
     }
+    ulog("check v%ls: latest=%s asset=%s digest=%s", APP_VERSION, json ? tag : "(request failed)", url[0] ? "yes" : "no", digest[0] ? "yes" : "no");
     free(json);
 
     if (url[0] && !strncmp(digest, "sha256:", 7) && !strncmp(url, "https://", 8)) {
@@ -162,7 +177,9 @@ static DWORD WINAPI worker(LPVOID arg) {
         if (pWinHttpCrackUrl(wurl, 0, 0, &uc)) {
             DWORD blen = 0;
             char *bin = http_get(host, path, &blen, 64u * 1024 * 1024);
-            if (bin && blen > 1024 && sha256_matches(bin, blen, digest + 7)) {
+            int verified = bin && blen > 1024 && sha256_matches(bin, blen, digest + 7);
+            ulog("download %lu bytes, sha256 %s", (unsigned long)blen, verified ? "ok" : "MISMATCH/failed");
+            if (verified) {
                 wchar_t dir[MAX_PATH], file[MAX_PATH];
                 GetTempPathW(MAX_PATH - 40, dir);
                 wcscat(dir, L"ScreenTimeDesktopUpdate");
@@ -213,9 +230,11 @@ int update_try_install(void) {
     STARTUPINFOW si = { sizeof(si) };
     PROCESS_INFORMATION pi;
     if (!CreateProcessW(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW | DETACHED_PROCESS, NULL, NULL, &si, &pi)) {
+        ulog("could not start installer (%lu)", GetLastError());
         s_ready[0] = 0;
         return 0;
     }
+    ulog("installer started");
     CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
     return 1;   /* the installer will close this instance with --quit */
 }
