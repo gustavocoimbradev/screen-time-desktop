@@ -686,6 +686,9 @@ void mainwin_show(void) {
     if (!profile_get()) open_settings(1);
     ShowWindow(s_win, SW_SHOWNORMAL);
     SetForegroundWindow(s_win);
+#ifndef STD_DEV
+    history_import_once(s_win);       /* one-time permission prompt to bring the past days */
+#endif
 }
 
 void mainwin_close(void) {

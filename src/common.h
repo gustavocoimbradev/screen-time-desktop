@@ -15,7 +15,7 @@
 
 #define APP_NAME      L"Screen Time Desktop"
 #ifndef STD_VERSION
-#define STD_VERSION   "1.1.1"
+#define STD_VERSION   "1.2.0"
 #endif
 #define WIDEN_(x)     L##x
 #define WIDEN(x)      WIDEN_(x)
@@ -32,6 +32,7 @@
 #define WM_APP_OPENMAIN  (WM_APP + 3)
 #define WM_APP_QUIT      (WM_APP + 4)
 #define WM_APP_UPDATE    (WM_APP + 5)   /* a verified update installer is ready */
+#define WM_APP_HISTORY   (WM_APP + 6)   /* elevated history import finished */
 
 /* Activity tracking parameters (seconds) */
 #define IDLE_THRESHOLD        300   /* gaps up to 5 min between inputs count as use */
@@ -101,6 +102,7 @@ void update_set_enabled(int on);
 
 /* ---------------- history.c ---------------- */
 int  history_import(const wchar_t *srumCopyOrNull);
+void history_import_once(HWND owner);         /* asks Windows for permission once, in the background */
 
 /* ---------------- ui ---------------- */
 extern HINSTANCE g_inst;

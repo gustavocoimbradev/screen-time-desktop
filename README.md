@@ -69,6 +69,12 @@ flowchart LR
 - **Filme em tela cheia conta**, mesmo sem mexer o mouse.
 - **Bloqueio, suspensão e desligamento** nunca contam.
 
+## Seu histórico desde o primeiro minuto
+
+Instalou hoje? Os **últimos dias já aparecem**. Na primeira vez que você abre o app, ele pede **uma única vez** permissão ao Windows para ler o registro de atividade que o próprio sistema mantém (SRUM), e reconstrói os dias anteriores **a partir de input real**, com a mesma regra de pausas.
+
+> Sem estimativas: se não há registro real de um dia, ele simplesmente não aparece. Dias importados mostram o selo *Histórico do Windows*. Recusou a permissão? Tudo bem: o app funciona normalmente e mede a partir dali.
+
 ## Sempre atualizado, sem você perceber
 
 Em segundo plano, o app consulta as releases deste repositório. Quando sai versão nova, ele baixa o instalador, **confere o SHA-256** publicado pelo GitHub e se atualiza em silêncio, só quando nenhuma janela dele está aberta. Sem pop-up, sem pedido de administrador, sem reiniciar nada.
@@ -129,7 +135,8 @@ Escrito em **C puro** sobre a API do Windows, sem Electron, sem .NET, sem runtim
 
 1. Baixe o **[instalador mais recente](https://github.com/gustavocoimbradev/screen-time-desktop/releases/latest)**.
 2. Execute. **Não pede administrador**: instala só para o seu usuário, em `%LOCALAPPDATA%\Programs`.
-3. Pronto: o app inicia com o Windows, fica na bandeja ao lado do relógio e se atualiza sozinho.
+3. Ao abrir pela primeira vez, aceite o pedido do Windows para trazer os seus últimos dias (opcional, só uma vez).
+4. Pronto: o app inicia com o Windows, fica na bandeja ao lado do relógio e se atualiza sozinho.
 
 > Como o instalador não tem assinatura digital paga, o Windows SmartScreen pode avisar na primeira vez: clique em *Mais informações › Executar assim mesmo*.
 
@@ -152,7 +159,7 @@ Requer `mingw-w64` (testado no Ubuntu/WSL). O NSIS é baixado localmente, sem ro
 | `src/tracker.c` | detecção de uso real (último input, pausas, mídia, bloqueio) |
 | `src/category.c` | classificação de apps/abas e perfil de uso |
 | `src/update.c` | atualização automática e silenciosa via GitHub Releases (WinHTTP + SHA-256) |
-| `src/history.c` | leitura do histórico de atividade do Windows (SRUM), quando executado como administrador |
+| `src/history.c` | importação única do histórico de atividade do Windows (SRUM, via `esent.dll`) |
 | `src/store.c` | armazenamento por dia, hora e categoria |
 | `src/gfx.c` | camada Direct2D/DirectWrite carregada sob demanda e ícones SVG |
 | `src/ui.c` | flyout da bandeja |

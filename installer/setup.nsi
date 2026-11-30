@@ -9,7 +9,7 @@ ManifestDPIAware true
 !define APPNAME   "Screen Time Desktop"
 !define APPEXE    "ScreenTimeDesktop.exe"
 !ifndef VERSION
-  !define VERSION "1.1.1"
+  !define VERSION "1.2.0"
 !endif
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ScreenTimeDesktop"
 !define RUNKEY    "Software\Microsoft\Windows\CurrentVersion\Run"

@@ -299,6 +299,13 @@ static LRESULT CALLBACK host_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_ACTIVATE:
         if (wp == 1) mainwin_show(); else popup_show();
         return 0;
+    case WM_APP_HISTORY:
+        /* the elevated import wrote history.dat: keep what we measured and reload */
+        store_save();
+        store_load();
+        ui_data_changed();
+        tray_update(1);
+        return 0;
     case WM_APP_UPDATE:
         s_updatePending = 1;
         if (!popup_visible() && !mainwin_visible() && update_try_install()) s_updatePending = 0;

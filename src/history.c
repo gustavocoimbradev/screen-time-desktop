@@ -314,3 +314,47 @@ done:
     if (s_log) fclose(s_log);
     return result;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Reading SRUM needs administrator rights, while the app itself never does.   */
+/* The first time the main window opens we run `--import-history` elevated    */
+/* (one Windows permission prompt). Accepted or not, we never ask again.       */
+#include <shellapi.h>
+
+static HWND s_owner;
+static DWORD WINAPI import_worker(LPVOID arg) {
+    (void)arg;
+    wchar_t exe[MAX_PATH];
+    GetModuleFileNameW(NULL, exe, MAX_PATH);
+    SHELLEXECUTEINFOW sei; memset(&sei, 0, sizeof(sei));
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+    sei.hwnd = s_owner;
+    sei.lpVerb = L"runas";
+    sei.lpFile = exe;
+    sei.lpParameters = L"--import-history";
+    sei.nShow = SW_HIDE;
+    DWORD code = (DWORD)-1;
+    if (ShellExecuteExW(&sei) && sei.hProcess) {
+        WaitForSingleObject(sei.hProcess, 5 * 60 * 1000);
+        GetExitCodeProcess(sei.hProcess, &code);
+        CloseHandle(sei.hProcess);
+    }
+    PostMessageW(g_host, WM_APP_HISTORY, code, 0);
+    return 0;
+}
+
+void history_import_once(HWND owner) {
+    HKEY k; DWORD v = 0, sz = sizeof(v);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\ScreenTimeDesktop", L"HistoryAsked", RRF_RT_REG_DWORD, NULL, &v, &sz) == ERROR_SUCCESS && v)
+        return;
+    v = 1;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\ScreenTimeDesktop", 0, NULL, 0, KEY_SET_VALUE, NULL, &k, NULL) == ERROR_SUCCESS) {
+        RegSetValueExW(k, L"HistoryAsked", 0, REG_DWORD, (const BYTE *)&v, sizeof(v));
+        RegCloseKey(k);
+    }
+    store_save();                     /* the import reads the tracking start from disk */
+    s_owner = owner;
+    HANDLE t = CreateThread(NULL, 0, import_worker, NULL, 0, NULL);
+    if (t) CloseHandle(t);
+}
